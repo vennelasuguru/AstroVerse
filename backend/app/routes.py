@@ -1,4 +1,4 @@
-import json
+﻿import json
 from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -123,7 +123,7 @@ def local_label(value: datetime) -> str:
     if value.tzinfo is None:
         value = value.replace(tzinfo=timezone.utc)
     local = value.astimezone(business_zone())
-    return local.strftime("%A, %d %B %Y · %H:%M") + f" ({settings.business_timezone})"
+    return local.strftime("%A, %d %B %Y Â· %H:%M") + f" ({settings.business_timezone})"
 
 
 def user_public(user: User) -> dict:
@@ -663,7 +663,7 @@ def calculate_nama_rashi_endpoint(
             db=db,
             user=user,
             method="nama_rashi",
-            label=f"{result['first_name']} — Nama Rashi ({result['nama_rashi']})",
+            label=f"{result['first_name']} â€” Nama Rashi ({result['nama_rashi']})",
             result_payload=result,
             first_name=result["first_name"],
             starting_syllable=result["starting_syllable"],
@@ -708,7 +708,7 @@ def calculate_birth_rashi_endpoint(
             db=db,
             user=user,
             method="birth_details",
-            label=f"{ps['full_name']} — {br['janma_nakshatra']} P{br['nakshatra_pada']}",
+            label=f"{ps['full_name']} â€” {br['janma_nakshatra']} P{br['nakshatra_pada']}",
             result_payload=result,
             first_name=ps["full_name"],
             janma_rashi=br["janma_rashi"],
@@ -760,7 +760,7 @@ def calculate_combined_rashi_endpoint(
             db=db,
             user=user,
             method="combined",
-            label=f"{ps['full_name']} — Combined Rashi & Nakshatra",
+            label=f"{ps['full_name']} â€” Combined Rashi & Nakshatra",
             result_payload=result,
             first_name=nr["first_name"],
             starting_syllable=nr["starting_syllable"],
@@ -861,7 +861,7 @@ def compatibility(payload: CompatibilityIn):
             "status": "unavailable",
             "reason": (
                 "Sun positions were not calculated. The ephemeris is unavailable, "
-                "or a date is outside 1900–2050. No signs were guessed from the calendar."
+                "or a date is outside 1900â€“2050. No signs were guessed from the calendar."
             ),
         }
     separation = abs(first["longitude"] - second["longitude"]) % 360
@@ -1078,7 +1078,7 @@ def logout(
     token = extract_token(request, credentials)
     if token:
         revoke_token(token, db)
-    clear_auth_cookie(response)
+    clear_auth_cookie(response, request)
     response.headers["Cache-Control"] = "no-store"
     return {"logged_out": True}
 
@@ -1677,3 +1677,4 @@ def admin_delete_testimonial(
     db.delete(row)
     db.commit()
     return {"deleted": testimonial_id}
+

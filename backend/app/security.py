@@ -58,15 +58,23 @@ def set_auth_cookie(response: Response, request: Request, token: str) -> None:
         value=token,
         httponly=True,
         secure=is_https,
-        samesite="lax",
+        samesite="none" if is_https else "lax",
         max_age=settings.jwt_exp_hours * 3600,
         path="/",
     )
-
-
-def clear_auth_cookie(response: Response) -> None:
-    response.delete_cookie(key=SESSION_COOKIE_NAME, path="/", samesite="lax")
-
+def clear_auth_cookie(response: Response, request: Request | None = None) -> None:
+    forwarded_proto = request.headers.get("x-forwarded-proto", "").lower() if request else ""
+    is_https = (
+        request is not None
+        and (request.url.scheme == "https" or forwarded_proto == "https")
+    )
+    response.delete_cookie(
+        key=SESSION_COOKIE_NAME,
+        path="/",
+        secure=is_https,
+        httponly=True,
+        samesite="none" if is_https else "lax",
+    )
 
 def revoke_token(token: str, db: Session) -> None:
     try:
