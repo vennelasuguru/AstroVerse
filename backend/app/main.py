@@ -1,4 +1,4 @@
-from contextlib import asynccontextmanager
+﻿from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
 from fastapi import FastAPI, Request
@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 
 from app.astronomy import ephemeris_status
 from app.config import settings
-from app.database import init_db
+from app.database import init_db, engine
 from app.routes import router
 
 
@@ -62,7 +62,8 @@ def health_check():
         "status": "healthy",
         "project": "AstroVerse",
         "backend": "FastAPI",
-        "database": "sqlite",
+        "database": engine.dialect.name,
         "ephemeris": ephemeris_status(),
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }
+

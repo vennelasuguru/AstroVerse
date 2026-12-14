@@ -1,4 +1,4 @@
-import os
+﻿import os
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -10,6 +10,7 @@ load_dotenv(BASE_DIR / ".env")
 class Settings:
     def __init__(self):
         self.base_dir = BASE_DIR
+        self.database_url = os.getenv("DATABASE_URL", "").strip()
         database_env = os.getenv("DATABASE_PATH", "").strip()
         self.database_path = Path(database_env) if database_env else BASE_DIR / "astroverse.db"
         self.jwt_secret = os.getenv("JWT_SECRET", "")
@@ -42,3 +43,4 @@ class Settings:
 
 
 settings = Settings()
+

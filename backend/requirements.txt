@@ -1,4 +1,4 @@
-fastapi
+﻿fastapi
 uvicorn[standard]
 python-dotenv
 sqlalchemy
@@ -9,3 +9,4 @@ httpx
 tzdata
 timezonefinder
 pyswisseph
+psycopg[binary]
