@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+python-dotenv
+sqlalchemy
+PyJWT
+bcrypt
+skyfield
+httpx
+tzdata
+timezonefinder
+pyswisseph

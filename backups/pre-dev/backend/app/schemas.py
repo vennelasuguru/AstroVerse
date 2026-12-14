@@ -1,0 +1,212 @@
+import re
+from datetime import date, time
+
+from pydantic import BaseModel, Field, field_validator
+
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+PHONE_RE = re.compile(r"^[0-9+\-() ]{7,20}$")
+SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+
+
+def _clean_text(value: str) -> str:
+    return " ".join(value.split())
+
+
+class RegisterIn(BaseModel):
+    name: str = Field(min_length=2, max_length=80)
+    email: str = Field(min_length=5, max_length=255)
+    password: str = Field(min_length=8, max_length=72)
+
+    @field_validator("name")
+    @classmethod
+    def name_ok(cls, value: str) -> str:
+        cleaned = _clean_text(value)
+        if len(cleaned) < 2:
+            raise ValueError("Enter your name.")
+        return cleaned
+
+    @field_validator("email")
+    @classmethod
+    def email_ok(cls, value: str) -> str:
+        cleaned = value.strip().lower()
+        if not EMAIL_RE.match(cleaned):
+            raise ValueError("Enter a valid email address.")
+        return cleaned
+
+    @field_validator("password")
+    @classmethod
+    def password_ok(cls, value: str) -> str:
+        if len(value.encode("utf-8")) > 72:
+            raise ValueError("Use a password of 72 bytes or fewer.")
+        return value
+
+
+class LoginIn(BaseModel):
+    email: str = Field(min_length=5, max_length=255)
+    password: str = Field(min_length=1, max_length=72)
+
+    @field_validator("email")
+    @classmethod
+    def email_ok(cls, value: str) -> str:
+        return value.strip().lower()
+
+
+class ProfileIn(BaseModel):
+    name: str = Field(min_length=2, max_length=80)
+    phone: str | None = None
+
+    @field_validator("name")
+    @classmethod
+    def name_ok(cls, value: str) -> str:
+        cleaned = _clean_text(value)
+        if len(cleaned) < 2:
+            raise ValueError("Enter your name.")
+        return cleaned
+
+    @field_validator("phone")
+    @classmethod
+    def phone_ok(cls, value: str | None) -> str | None:
+        if value is None or not value.strip():
+            return None
+        cleaned = value.strip()
+        if not PHONE_RE.match(cleaned):
+            raise ValueError("Enter a phone number using digits, spaces, or + - ( ).")
+        return cleaned
+
+
+class BirthIn(BaseModel):
+    birth_date: date
+    birth_time: time
+    location_name: str | None = Field(default=None, max_length=120)
+    latitude: float | None = None
+    longitude: float | None = None
+    timezone: str | None = Field(default=None, max_length=64)
+    label: str | None = Field(default=None, max_length=80)
+    save: bool = False
+
+    @field_validator("birth_time")
+    @classmethod
+    def drop_seconds(cls, value: time) -> time:
+        return value.replace(second=0, microsecond=0)
+
+    @field_validator("location_name", "timezone", "label")
+    @classmethod
+    def strip_optional(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = _clean_text(value)
+        return cleaned or None
+
+
+class NumerologyIn(BaseModel):
+    birth_date: date
+
+
+class CompatibilityIn(BaseModel):
+    birth_date_a: date
+    birth_date_b: date
+    name_a: str | None = Field(default=None, max_length=80)
+    name_b: str | None = Field(default=None, max_length=80)
+
+    @field_validator("name_a", "name_b")
+    @classmethod
+    def strip_name(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = _clean_text(value)
+        return cleaned or None
+
+
+class BookingIn(BaseModel):
+    service_id: int = Field(gt=0)
+    starts_at: str = Field(min_length=10, max_length=40)
+    notes: str = Field(default="", max_length=500)
+
+    @field_validator("notes")
+    @classmethod
+    def notes_ok(cls, value: str) -> str:
+        return value.strip()
+
+
+class ServiceIn(BaseModel):
+    name: str = Field(min_length=3, max_length=120)
+    slug: str = Field(min_length=3, max_length=80)
+    summary: str = Field(min_length=10, max_length=240)
+    description: str = Field(min_length=20, max_length=4000)
+    duration_minutes: int = Field(ge=15, le=180)
+    price_rupees: int = Field(ge=0, le=1_000_000)
+    tool: str | None = Field(default=None, max_length=40)
+    active: bool = True
+
+    @field_validator("name", "summary", "description")
+    @classmethod
+    def clean(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("This field is required.")
+        return cleaned
+
+    @field_validator("slug")
+    @classmethod
+    def slug_ok(cls, value: str) -> str:
+        cleaned = value.strip().lower()
+        if not SLUG_RE.match(cleaned):
+            raise ValueError("Use a lowercase slug with hyphens, such as career-astrology.")
+        return cleaned
+
+    @field_validator("tool")
+    @classmethod
+    def tool_ok(cls, value: str | None) -> str | None:
+        if value is None or not value.strip():
+            return None
+        cleaned = value.strip().lower()
+        allowed = {"birth-chart", "compatibility", "numerology"}
+        if cleaned not in allowed:
+            raise ValueError("Tool must be birth-chart, compatibility, numerology, or empty.")
+        return cleaned
+
+
+class ServiceUpdate(ServiceIn):
+    pass
+
+
+class BookingStatusIn(BaseModel):
+    status: str
+
+    @field_validator("status")
+    @classmethod
+    def status_ok(cls, value: str) -> str:
+        cleaned = value.strip().lower()
+        if cleaned not in {"pending", "confirmed", "completed", "cancelled"}:
+            raise ValueError("Status must be pending, confirmed, completed, or cancelled.")
+        return cleaned
+
+
+class AstrologerIn(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    role_title: str = Field(min_length=2, max_length=120)
+    bio: str = Field(min_length=20, max_length=2000)
+    active: bool = True
+
+    @field_validator("name", "role_title", "bio")
+    @classmethod
+    def clean(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("This field is required.")
+        return cleaned
+
+
+class TestimonialIn(BaseModel):
+    author_name: str = Field(min_length=2, max_length=80)
+    service_label: str = Field(min_length=2, max_length=120)
+    quote: str = Field(min_length=10, max_length=600)
+    published: bool = False
+
+    @field_validator("author_name", "service_label", "quote")
+    @classmethod
+    def clean(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("This field is required.")
+        return cleaned
