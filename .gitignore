@@ -26,3 +26,6 @@ backend/data/
 # Environment
 .env.local
 .env.production
+
+.vercel
+.env*
