@@ -1,5 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { Stars } from "lucide-react";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import Layout from "./components/Layout";
 import HomePage from "./pages/HomePage";
@@ -14,35 +13,6 @@ import { LoginPage, RegisterPage } from "./pages/AuthPages";
 import DashboardPage from "./pages/DashboardPage";
 import AdminPage from "./pages/AdminPage";
 import "./App.css";
-
-function AuthVerificationScreen() {
-  return (
-    <div className="auth-fullscreen">
-      <div className="auth-loading-card">
-        <Stars size={30} className="gold" />
-        <p>Verifying AstroVerse session...</p>
-      </div>
-    </div>
-  );
-}
-
-function ProtectedRoute({ children }) {
-  const { user, loading } = useAuth();
-  const location = useLocation();
-
-  if (loading) {
-    return <AuthVerificationScreen />;
-  }
-  if (!user) {
-    const requested = `${location.pathname}${location.search}`;
-    const redirectQuery =
-      requested && requested !== "/" && requested !== "/login"
-        ? `?redirect=${encodeURIComponent(requested)}`
-        : "";
-    return <Navigate to={`/login${redirectQuery}`} replace />;
-  }
-  return children;
-}
 
 function PublicAuthRoute({ children }) {
   const { user, loading } = useAuth();
@@ -79,14 +49,8 @@ function App() {
             }
           />
 
-          {/* Protected Application Routes (Authenticated Layout + Left Sidebar) */}
-          <Route
-            element={
-              <ProtectedRoute>
-                <Layout />
-              </ProtectedRoute>
-            }
-          >
+          {/* Public application routes; account checks remain within features that need them. */}
+          <Route element={<Layout />}>
             <Route path="/" element={<HomePage />} />
             <Route path="/horoscopes" element={<HoroscopesPage />} />
             <Route path="/kundli" element={<KundliToolsPage />} />
@@ -101,7 +65,7 @@ function App() {
             <Route path="/admin" element={<AdminPage />} />
           </Route>
 
-          <Route path="*" element={<Navigate to="/login" replace />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>

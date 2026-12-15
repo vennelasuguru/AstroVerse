@@ -9,6 +9,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 # Point DATABASE_PATH to a temporary SQLite file before importing app modules
 _tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
 _tmp.close()
+# Tests must use the temporary SQLite database even when backend/.env has a production DATABASE_URL.
+os.environ["DATABASE_URL"] = ""
 os.environ["DATABASE_PATH"] = _tmp.name
 
 from fastapi.testclient import TestClient  # noqa: E402
